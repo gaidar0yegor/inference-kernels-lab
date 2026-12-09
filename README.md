@@ -12,6 +12,17 @@ Stack  torch 2.6.0+cu124 · triton 3.2.0 · CUDA 12.4
 Host   single-GPU, no NVLink, no multi-node — deliberately a *small* target
 ```
 
+## TL;DR — measured on RTX 3060 Ti, torch 2.6.0+cu124, triton 3.2.0
+
+| kernel | vs PyTorch eager | vs torch.compile | bandwidth | % of measured roofline |
+|---|---|---|---|---|
+| fused add + RMSNorm | 3.46× | 1.02× | 413 GB/s | 101% |
+| fused SwiGLU | 1.67× | 1.00× | 414 GB/s | 101% |
+| fused RoPE | 5.69× | 0.96× | 395 GB/s | 96% |
+
+Roofline: 409.5 GB/s, measured by an in-process copy benchmark — not the datasheet 448 GB/s.
+The honest conclusion: the kernels reach the roofline, and Inductor already fuses these ops just as well. Hand-written kernels earn their keep where the compiler cannot reach — dequant+GEMM fusion, paged attention, fused sampling. See [w4a16-dequant-gemm](https://github.com/gaidar0yegor/w4a16-dequant-gemm) for the first attempt at the next one, and [llm-serving-bench](https://github.com/gaidar0yegor/llm-serving-bench) for what serving configuration buys on the same card.
+
 ## What's here
 
 | kernel | what it fuses | file |
